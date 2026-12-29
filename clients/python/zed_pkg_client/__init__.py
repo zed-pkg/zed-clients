@@ -21,7 +21,7 @@ from dataclasses import dataclass, field, fields
 from typing import Any, Optional
 
 DEFAULT_REGISTRY_URL = "https://registry.zpkg.tech"
-USER_AGENT = "zed-client-python/0.1.0"
+USER_AGENT = "zed-client-python/0.1.1"
 DEFAULT_TIMEOUT = 30.0
 MAX_ARTIFACT_BYTES = 100 * 1024 * 1024
 MAX_JSON_RESPONSE_BYTES = 16 * 1024 * 1024

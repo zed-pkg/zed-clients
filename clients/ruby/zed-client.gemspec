@@ -1,6 +1,6 @@
 Gem::Specification.new do |spec|
   spec.name = "zed-client"
-  spec.version = "0.1.0"
+  spec.version = "0.1.1"
   spec.summary = "Ruby client SDK for zed"
   spec.authors = ["zed-pkg contributors"]
   spec.license = "MIT"
