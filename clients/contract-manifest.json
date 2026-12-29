@@ -192,7 +192,7 @@
       "coordinate": "zed-pkg/zed-clients",
       "dir": "clients/kotlin",
       "implementationFileCount": 4,
-      "implementationSha256": "1500099324c5a10bf8c721b46b25027ffad82dfc02c040c6ff006d6fc0b8b62a",
+      "implementationSha256": "ebbac780ac58eb04b8425c5183cb009b20f30259512046275d72ddbb5bd827ec",
       "runtime": "kotlin",
       "schemaId": "https://zpkg.tech/schemas/client-api.schema.json",
       "schemaVersion": 1,
