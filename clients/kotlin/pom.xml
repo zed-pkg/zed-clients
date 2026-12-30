@@ -5,12 +5,12 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>tech.zpkg</groupId>
   <artifactId>zed-client-kotlin</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
   <name>zed-client-kotlin</name>
   <description>Kotlin/JVM client for the zed-pkg registry</description>
   <licenses><license><name>MIT</name></license></licenses>
   <properties>
-    <kotlin.version>2.0.21</kotlin.version>
+    <kotlin.version>2.3.21</kotlin.version>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>

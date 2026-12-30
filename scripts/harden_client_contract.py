@@ -1142,7 +1142,7 @@ final readonly class Client {{
         kotlin_pkg = f"io.zedpkg.{s}"
         kotlin_path = kotlin_pkg.replace(".", "/")
         write_text(directory / "settings.gradle.kts", f'rootProject.name = "{package}-client-kotlin"\n', changed, missing_only=True)
-        write_text(directory / "build.gradle.kts", '''plugins { kotlin("jvm") version "2.0.21" }
+        write_text(directory / "build.gradle.kts", '''plugins { kotlin("jvm") version "2.3.21" }
 group = "io.zedpkg"
 version = "0.1.0"
 repositories { mavenCentral() }

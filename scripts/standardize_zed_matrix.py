@@ -335,7 +335,7 @@ def scaffold_clients(org: str, prefix: str, mobile: bool, changed: list[str]) ->
     if mobile:
         write_missing("clients/kotlin/settings.gradle.kts", f'rootProject.name = "{prefix}-client-kotlin"\n', changed)
         write_missing("clients/kotlin/build.gradle.kts", """
-            plugins { kotlin("jvm") version "2.0.21" }
+            plugins { kotlin("jvm") version "2.3.21" }
             group = "io.zedpkg"
             version = "0.1.0"
             repositories { mavenCentral() }

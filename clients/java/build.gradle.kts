@@ -1,6 +1,6 @@
 plugins { `java-library` }
 group = "io.zedpkg"
-version = "0.1.0"
+version = "0.1.1"
 java { toolchain { languageVersion.set(JavaLanguageVersion.of(17)) } }
 
 repositories { mavenCentral() }

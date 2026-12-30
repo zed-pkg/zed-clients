@@ -1,6 +1,6 @@
 {
   "name": "@zed-pkg/client-wasm",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": false,
   "description": "Browser/worker WebAssembly SDK for the zed-pkg registry",
   "license": "MIT",
