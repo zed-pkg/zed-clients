@@ -10,6 +10,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, percent_decode_str, utf8_percent_encode};
 use serde::de::DeserializeOwned;
 use sha2::{Digest, Sha256};
+use zed_interfaces::package_wire_name;
 use zed_interfaces::registry::{
     self, ApiError, ClaimOrgRequest, ClaimOrgResponse, PackageMetadata, PublishMeta,
     PublishResponse, SearchResponse, VersionMetadata, YankRequest, YankResponse,
@@ -508,7 +509,8 @@ impl Client {
         let token = self.require_token()?;
         let package = &meta.manifest.package;
         validate_segment(&package.org, "meta.manifest.package.org")?;
-        validate_segment(&package.name, "meta.manifest.package.name")?;
+        let name = package_wire_name(package.project.as_deref(), &package.name);
+        validate_segment(&name, "meta.manifest.package.name")?;
         validate_segment(&package.version, "meta.manifest.package.version")?;
         let metadata = fs::metadata(artifact)?;
         if !metadata.is_file() {
@@ -521,7 +523,7 @@ impl Client {
         }
         let filename = safe_filename(&format!(
             "{}-{}-{}.tar.gz",
-            package.org, package.name, package.version
+            package.org, name, package.version
         ));
         let part = reqwest::blocking::multipart::Part::file(artifact)?.file_name(filename);
         let form = reqwest::blocking::multipart::Form::new()
@@ -534,7 +536,7 @@ impl Client {
             .http
             .put(self.url(&registry::version_path(
                 &checked_segment(&package.org, "meta.manifest.package.org")?,
-                &checked_segment(&package.name, "meta.manifest.package.name")?,
+                &checked_segment(&name, "meta.manifest.package.name")?,
                 &checked_segment(&package.version, "meta.manifest.package.version")?,
             )))
             .bearer_auth(token)
@@ -734,6 +736,7 @@ mod download_tests {
     fn version(url: &str, sha256: &str, size: u64) -> VersionMetadata {
         VersionMetadata {
             org: "acme".into(),
+            project: None,
             name: "kit".into(),
             version: "1.2.0".into(),
             sha256: sha256.into(),
@@ -743,6 +746,7 @@ mod download_tests {
             vcs_commit: None,
             download_url: url.into(),
             published_at: "2024-01-01T00:00:00Z".into(),
+            registry_received_at: None,
             yanked: false,
             mirrors: Vec::new(),
             signatures: Vec::new(),
@@ -813,6 +817,32 @@ mod download_tests {
                 .contains(".zed-")
         }));
         let _ = fs::remove_dir_all(&directory);
+    }
+
+    #[test]
+    fn a_three_level_package_is_published_under_its_project() {
+        let (base, receiver) = spawn_server(b"{}".to_vec());
+        let artifact = std::env::temp_dir().join(format!("zed-publish-{}", std::process::id()));
+        fs::write(&artifact, b"bytes").unwrap();
+        let meta: PublishMeta = serde_json::from_value(serde_json::json!({
+            "manifest": {"package": {
+                "org": "acme", "project": "net", "name": "http_cli", "version": "1.0.0",
+                "repository": {"vcs": "git", "url": "https://github.com/acme/net"},
+            }},
+            "vcs_tag": "v1.0.0", "sha256": "ab".repeat(32), "size": 5,
+        }))
+        .unwrap();
+        // The stand-in server's answer is not a publish answer.
+        let _ = Client::new(base)
+            .unwrap()
+            .with_token("zpkg_t")
+            .publish(&meta, &artifact);
+        let request = receiver.recv().unwrap();
+        assert!(
+            request.starts_with("PUT /v1/packages/acme/net.http_cli/versions/1.0.0 "),
+            "request={request}"
+        );
+        let _ = fs::remove_file(&artifact);
     }
 
     #[test]
