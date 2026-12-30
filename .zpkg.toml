@@ -20,7 +20,8 @@ dir = ".vendor/.zed"
 include_readme = true
 tag_format = "v{version}"
 smoke_test = "sh \"$ZED_PKG_TEST_TARGET/scripts/tests/smoke-published-artifact.sh\""
-exclude = [".vendor/.zed/**"]
+# `validation-consumer` tests against sources in `.deps`, which isn't packed.
+exclude = [".vendor/.zed/**", "validation-consumer/**"]
 
 # Whole-repository release surface. Consumers should select a language slice.
 [targets.repository]
