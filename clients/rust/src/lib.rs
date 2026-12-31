@@ -181,6 +181,15 @@ fn cleartext_internal_host_allowed(host: &str) -> bool {
     !host.contains('.') || host.ends_with(".svc.cluster.local") || host.ends_with(".internal")
 }
 
+/// This machine: `localhost` or a loopback address.
+fn is_loopback_host(host: &str) -> bool {
+    let host = host.trim_matches(['[', ']']);
+    host.eq_ignore_ascii_case("localhost")
+        || host
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|address| address.is_loopback())
+}
+
 impl fmt::Debug for Client {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
@@ -211,11 +220,19 @@ impl Client {
         parsed.set_path(&path);
         let base = parsed.as_str().trim_end_matches('/').to_string();
 
+        // What goes to this machine must not pass through a proxy that the
+        // environment names.
+        let builder = if is_loopback_host(parsed.host_str().unwrap_or_default()) {
+            reqwest::blocking::Client::builder().no_proxy()
+        } else {
+            reqwest::blocking::Client::builder()
+        };
+
         Ok(Self {
             base,
             token: None,
             max_response_bytes: DEFAULT_MAX_RESPONSE_BYTES,
-            http: reqwest::blocking::Client::builder()
+            http: builder
                 .user_agent(concat!("zed-client-rust/", env!("CARGO_PKG_VERSION")))
                 .connect_timeout(DEFAULT_TIMEOUT)
                 .timeout(DEFAULT_TIMEOUT)
