@@ -34,7 +34,7 @@ import java.util.UUID;
  * SHA-256 values before returning bytes.</p>
  */
 public final class ZedClient {
-    public static final String DEFAULT_REGISTRY_URL = "https://registry.zpkg.tech";
+    public static final String DEFAULT_REGISTRY_URL = "https://registry.zpkg.net";
     public static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(30);
     public static final int MAX_ARTIFACT_BYTES = 100 * 1024 * 1024;
 
@@ -53,9 +53,18 @@ public final class ZedClient {
     }
 
     public ZedClient(String registryUrl, String token) {
+        this(registryUrl, token, false);
+    }
+
+    /**
+     * @param allowInsecureTransport lets the token travel over plain HTTP to a
+     *     registry that is not on this machine. Anyone on the way can read it.
+     */
+    public ZedClient(String registryUrl, String token, boolean allowInsecureTransport) {
         this(
                 registryUrl,
                 token,
+                allowInsecureTransport,
                 HttpClient.newBuilder()
                         .connectTimeout(DEFAULT_TIMEOUT)
                         .followRedirects(HttpClient.Redirect.NEVER)
@@ -70,8 +79,26 @@ public final class ZedClient {
             HttpClient httpClient,
             ObjectMapper objectMapper
     ) {
+        this(registryUrl, token, false, httpClient, objectMapper);
+    }
+
+    ZedClient(
+            String registryUrl,
+            String token,
+            boolean allowInsecureTransport,
+            HttpClient httpClient,
+            ObjectMapper objectMapper
+    ) {
         this.baseUri = validateBaseUri(registryUrl);
         this.token = normalizeOptional(token);
+        if (this.token != null
+                && !allowInsecureTransport
+                && baseUri.getScheme().equalsIgnoreCase("http")
+                && !isLoopbackHost(baseUri.getHost())) {
+            throw new ValidationException(
+                    "refusing to send a token over plain HTTP; use https, or set allowInsecureTransport"
+            );
+        }
         this.httpClient = Objects.requireNonNull(httpClient, "httpClient");
         this.objectMapper = Objects.requireNonNull(objectMapper, "objectMapper");
     }
@@ -362,6 +389,13 @@ public final class ZedClient {
             );
         }
         return uri;
+    }
+
+    private static boolean isLoopbackHost(String host) {
+        return host.equalsIgnoreCase("localhost")
+                || host.equals("[::1]")
+                || host.equals("::1")
+                || host.matches("127(\\.\\d{1,3}){3}");
     }
 
     private static URI validateBaseUri(String input) {

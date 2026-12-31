@@ -59,6 +59,20 @@ final class ZedClientHardeningTest {
     }
 
     @Test
+    void aTokenNeedsHttpsOrThisMachine() {
+        for (String url : new String[] {"http://10.0.0.5", "http://registry", "http://r.internal"}) {
+            assertThrows(ZedClient.ValidationException.class, () -> new ZedClient(url, "t"));
+            new ZedClient(url, null);
+            new ZedClient(url, "t", true);
+        }
+        for (String url : new String[] {
+                "http://localhost:8080", "http://127.0.0.1:8080", "http://[::1]:8080"
+        }) {
+            new ZedClient(url, "t");
+        }
+    }
+
+    @Test
     void relativeArtifactTraversalAndAuthorityReplacementFailBeforeTransport() {
         ZedClient client = new ZedClient("https://registry.example/gateway", null);
         for (String raw : new String[] {

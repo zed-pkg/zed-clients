@@ -131,7 +131,7 @@ pub enum Error {
     },
     #[error("invalid registry base URL")]
     InvalidBaseUrl,
-    #[error("refusing cleartext HTTP to a public host while carrying a token")]
+    #[error("refusing to send a token over plain HTTP; use https, or allow it for this registry")]
     InsecureTransport,
     #[error("invalid client input: {0}")]
     InvalidInput(String),
@@ -158,27 +158,9 @@ pub type Result<T> = std::result::Result<T, Error>;
 pub struct Client {
     base: String,
     token: Option<String>,
+    allow_insecure_transport: bool,
     max_response_bytes: u64,
     http: reqwest::blocking::Client,
-}
-
-fn cleartext_internal_host_allowed(host: &str) -> bool {
-    let host = host.trim_matches(['[', ']']).to_ascii_lowercase();
-    if host.is_empty() || host == "localhost" || host.ends_with(".localhost") {
-        return true;
-    }
-    if let Ok(ip) = host.parse::<std::net::IpAddr>() {
-        return match ip {
-            std::net::IpAddr::V4(ip) => ip.is_loopback() || ip.is_private() || ip.is_link_local(),
-            std::net::IpAddr::V6(ip) => {
-                let bytes = ip.octets();
-                ip.is_loopback()
-                    || bytes[0] & 0xfe == 0xfc
-                    || (bytes[0] == 0xfe && bytes[1] & 0xc0 == 0x80)
-            }
-        };
-    }
-    !host.contains('.') || host.ends_with(".svc.cluster.local") || host.ends_with(".internal")
 }
 
 /// This machine: `localhost` or a loopback address.
@@ -231,6 +213,7 @@ impl Client {
         Ok(Self {
             base,
             token: None,
+            allow_insecure_transport: false,
             max_response_bytes: DEFAULT_MAX_RESPONSE_BYTES,
             http: builder
                 .user_agent(concat!("zed-client-rust/", env!("CARGO_PKG_VERSION")))
@@ -248,6 +231,15 @@ impl Client {
         self
     }
 
+    /// Lets the token travel over plain HTTP to a registry that is not on this
+    /// machine, such as one inside a private network. Anyone on the way can
+    /// read it.
+    #[must_use]
+    pub fn with_insecure_transport(mut self, allowed: bool) -> Self {
+        self.allow_insecure_transport = allowed;
+        self
+    }
+
     #[must_use]
     pub fn with_max_response_bytes(mut self, limit: u64) -> Self {
         self.max_response_bytes = limit.max(1);
@@ -261,7 +253,8 @@ impl Client {
         }
         let parsed = reqwest::Url::parse(&self.base).map_err(|_| Error::InvalidBaseUrl)?;
         if parsed.scheme() == "http"
-            && !cleartext_internal_host_allowed(parsed.host_str().unwrap_or_default())
+            && !self.allow_insecure_transport
+            && !is_loopback_host(parsed.host_str().unwrap_or_default())
         {
             return Err(Error::InsecureTransport);
         }
@@ -626,12 +619,12 @@ mod tests {
 
     #[test]
     fn base_url_is_validated_and_token_is_redacted() {
-        let client = Client::new(" https://registry.zpkg.tech/gateway/// ")
+        let client = Client::new(" https://registry.zpkg.net/gateway/// ")
             .unwrap()
             .with_token("very-secret");
         assert_eq!(
             client.url(&registry::package_path("acme", "kit")),
-            "https://registry.zpkg.tech/gateway/v1/packages/acme/kit"
+            "https://registry.zpkg.net/gateway/v1/packages/acme/kit"
         );
         let debug = format!("{client:?}");
         assert!(debug.contains("[REDACTED]"));
@@ -709,7 +702,7 @@ mod tests {
 
     #[test]
     fn download_policy_and_limits() {
-        let client = Client::new("https://registry.zpkg.tech/gateway").unwrap();
+        let client = Client::new("https://registry.zpkg.net/gateway").unwrap();
         assert_eq!(download_limit(0), MAX_ARTIFACT_BYTES);
         assert_eq!(download_limit(10), 10 + DOWNLOAD_SLACK);
         for raw in ["http://evil.example/artifact", "file:///etc/passwd"] {
@@ -739,7 +732,7 @@ mod tests {
                 .resolve_download_url("artifacts/hash", "abc")
                 .unwrap()
                 .as_str(),
-            "https://registry.zpkg.tech/gateway/artifacts/hash"
+            "https://registry.zpkg.net/gateway/artifacts/hash"
         );
     }
 }

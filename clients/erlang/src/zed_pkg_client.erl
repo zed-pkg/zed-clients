@@ -6,6 +6,7 @@
     new/1,
     new/2,
     with_token/2,
+    with_insecure_transport/2,
     get_package/3,
     get_version/4,
     search/2,
@@ -29,7 +30,7 @@
     multipart_body/4
 ]).
 
--define(DEFAULT_REGISTRY_URL, <<"https://registry.zpkg.tech">>).
+-define(DEFAULT_REGISTRY_URL, <<"https://registry.zpkg.net">>).
 
 %% Bounds every request (connect + read), in milliseconds.
 -define(DEFAULT_TIMEOUT, 30000).
@@ -79,6 +80,11 @@ with_token(Client, Token) when is_map(Client) ->
     end;
 with_token(_Client, _Token) ->
     {error, {invalid_configuration, <<"client must be a map returned by new/1">>}}.
+
+%% Let the token travel over plain HTTP to a registry that is not on this
+%% machine. Anyone on the way can read it.
+with_insecure_transport(Client, Allowed) when is_map(Client), is_boolean(Allowed) ->
+    Client#{allow_insecure_transport => Allowed}.
 
 normalize_token(undefined) ->
     {ok, undefined};
@@ -656,31 +662,17 @@ auth_headers(_Client, true) ->
 auth_headers(_Client, false) ->
     {ok, []}.
 
-internal_host_allowed(Host0) ->
+%% This machine: localhost or a loopback address.
+is_loopback_host(Host0) ->
     Host = string:lowercase(string:trim(Host0, both, "[]")),
-    case Host of
-        "" -> true;
-        "localhost" -> true;
-        "::1" -> true;
-        _ ->
-            lists:suffix(".localhost", Host)
-                orelse lists:prefix("fc", Host)
-                orelse lists:prefix("fd", Host)
-                orelse private_ipv4(Host)
-                orelse nomatch =:= string:find(Host, ".")
-                orelse lists:suffix(".svc.cluster.local", Host)
-                orelse lists:suffix(".internal", Host)
+    case inet:parse_strict_address(Host) of
+        {ok, {127, _, _, _}} -> true;
+        {ok, {0, 0, 0, 0, 0, 0, 0, 1}} -> true;
+        _ -> Host =:= "localhost"
     end.
 
-private_ipv4(Host) ->
-    case inet:parse_ipv4strict_address(Host) of
-        {ok, {127, _, _, _}} -> true;
-        {ok, {10, _, _, _}} -> true;
-        {ok, {172, B, _, _}} when B >= 16, B =< 31 -> true;
-        {ok, {192, 168, _, _}} -> true;
-        {ok, {169, 254, _, _}} -> true;
-        _ -> false
-    end.
+insecure_transport_ok(Client, Host) ->
+    maps:get(allow_insecure_transport, Client, false) =:= true orelse is_loopback_host(Host).
 
 credential_transport_ok(Client, Headers) ->
     case lists:keymember("authorization", 1, Headers) of
@@ -689,12 +681,12 @@ credential_transport_ok(Client, Headers) ->
             Base = binary_to_list(maps:get(base, Client, <<>>)),
             case uri_string:parse(Base) of
                 #{scheme := <<"http">>, host := Host} ->
-                    case internal_host_allowed(binary_to_list(Host)) of
+                    case insecure_transport_ok(Client, binary_to_list(Host)) of
                         true -> ok;
                         false -> {error, {insecure_transport, Host}}
                     end;
                 #{scheme := "http", host := Host} when is_list(Host) ->
-                    case internal_host_allowed(Host) of
+                    case insecure_transport_ok(Client, Host) of
                         true -> ok;
                         false -> {error, {insecure_transport, list_to_binary(Host)}}
                     end;

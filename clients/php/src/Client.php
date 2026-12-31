@@ -20,7 +20,7 @@ final class RegistryException extends RuntimeException
 
 final class Client
 {
-    private const DEFAULT_REGISTRY = 'https://registry.zpkg.tech';
+    private const DEFAULT_REGISTRY = 'https://registry.zpkg.net';
     private const MAX_RESPONSE_BYTES = 16 * 1024 * 1024;
     private const MAX_ARTIFACT_BYTES = 100 * 1024 * 1024;
 
@@ -30,8 +30,14 @@ final class Client
         string $registryUrl = self::DEFAULT_REGISTRY,
         private readonly ?string $token = null,
         private readonly int $timeoutSeconds = 30,
+        bool $allowInsecureTransport = false,
     ) {
         $this->baseUrl = $this->normalizeBaseUrl($registryUrl);
+        $parts = parse_url($this->baseUrl);
+        if ($token !== null && $token !== '' && !$allowInsecureTransport
+            && $parts['scheme'] === 'http' && !$this->isLoopbackHost($parts['host'])) {
+            throw new RuntimeException('refusing to send a token over plain HTTP; use https, or set allowInsecureTransport');
+        }
     }
 
     /** @return array<string,mixed> */
@@ -188,6 +194,12 @@ final class Client
             throw new RegistryException($status, $code, $message);
         }
         return $response;
+    }
+
+    private function isLoopbackHost(string $host): bool
+    {
+        return in_array(strtolower($host), ['localhost', '::1', '[::1]'], true)
+            || preg_match('/^127(\.\d{1,3}){3}$/D', $host) === 1;
     }
 
     private function normalizeBaseUrl(string $raw): string

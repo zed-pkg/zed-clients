@@ -29,9 +29,9 @@ void expect_invalid(const std::function<void()>& operation,
 int main() {
   try {
     const std::string secret = "den-3450-cpp-test-token";
-    const zed_pkg::Client client("https://registry.zpkg.tech/api/", secret);
+    const zed_pkg::Client client("https://registry.zpkg.net/api/", secret);
 
-    expect(client.base_url() == "https://registry.zpkg.tech/api",
+    expect(client.base_url() == "https://registry.zpkg.net/api",
            "base URL should be normalized without a trailing slash");
     expect(client.has_bearer_token(), "client should retain an explicit token");
     expect(client.authorization_header() == "Bearer " + secret,
@@ -54,10 +54,10 @@ int main() {
            "artifact paths should require a canonical SHA-256 string");
 
     expect_invalid(
-        [] { zed_pkg::Client("https://user:pass@registry.zpkg.tech"); },
+        [] { zed_pkg::Client("https://user:pass@registry.zpkg.net"); },
         "credential-bearing registry URLs must be rejected");
     expect_invalid(
-        [] { zed_pkg::Client("https://registry.zpkg.tech?token=secret"); },
+        [] { zed_pkg::Client("https://registry.zpkg.net?token=secret"); },
         "query-bearing registry URLs must be rejected");
     expect_invalid([] { zed_pkg::Client("file:///tmp/registry"); },
                    "non-HTTP registry URLs must be rejected");

@@ -255,7 +255,7 @@ private final class BoundedDataDelegate: NSObject, URLSessionDataDelegate, @unch
 }
 
 public final class ZedClient: @unchecked Sendable {
-    public static let defaultRegistryURL = "https://registry.zpkg.tech"
+    public static let defaultRegistryURL = "https://registry.zpkg.net"
     public static let maxArtifactBytes = 100 * 1024 * 1024
 
     static let maxJSONBytes = 2 * 1024 * 1024
@@ -272,10 +272,17 @@ public final class ZedClient: @unchecked Sendable {
 
     public init(
         registryURL: String = ZedClient.defaultRegistryURL,
-        token: String? = nil
+        token: String? = nil,
+        allowInsecureTransport: Bool = false
     ) throws {
         self.baseURL = try Self.validateBaseURL(registryURL)
         self.token = Self.normalizeOptional(token)
+        if self.token != nil, !allowInsecureTransport, baseURL.scheme?.lowercased() == "http",
+           !Self.isLoopbackHost(baseURL.host ?? "") {
+            throw ZedClientError.invalidConfiguration(
+                "refusing to send a token over plain HTTP; use https, or set allowInsecureTransport"
+            )
+        }
         self.dataLoader = nil
     }
 
@@ -503,6 +510,12 @@ public final class ZedClient: @unchecked Sendable {
             throw ZedClientError.invalidConfiguration("request URL is invalid")
         }
         return value
+    }
+
+    private static func isLoopbackHost(_ raw: String) -> Bool {
+        let host = raw.lowercased()
+        return ["localhost", "::1", "[::1]"].contains(host)
+            || host.range(of: #"^127(\.[0-9]{1,3}){3}$"#, options: .regularExpression) != nil
     }
 
     private func downloadURL(_ version: VersionMetadata) throws -> URL {

@@ -183,9 +183,9 @@ fn isWhitespace(byte: u8) bool {
 
 test "client validates registry URLs and redacts diagnostics" {
     const secret = "den-3450-zig-test-token";
-    const client = try Client.init("https://registry.zpkg.tech/api/", secret);
+    const client = try Client.init("https://registry.zpkg.net/api/", secret);
 
-    try std.testing.expectEqualStrings("https://registry.zpkg.tech/api", client.base_url);
+    try std.testing.expectEqualStrings("https://registry.zpkg.net/api", client.base_url);
     try std.testing.expect(client.hasBearerToken());
 
     const header = (try client.authorizationHeader(std.testing.allocator)).?;
@@ -199,11 +199,11 @@ test "client validates registry URLs and redacts diagnostics" {
 
     try std.testing.expectError(
         error.InvalidBaseUrl,
-        Client.init("https://user:pass@registry.zpkg.tech", null),
+        Client.init("https://user:pass@registry.zpkg.net", null),
     );
     try std.testing.expectError(
         error.InvalidBaseUrl,
-        Client.init("https://registry.zpkg.tech?token=secret", null),
+        Client.init("https://registry.zpkg.net?token=secret", null),
     );
     try std.testing.expectError(
         error.InvalidBaseUrl,

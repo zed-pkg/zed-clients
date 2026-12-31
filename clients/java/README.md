@@ -13,7 +13,7 @@ Java 17+ client for the stable zed-pkg registry lifecycle:
 import tech.zpkg.client.ZedClient;
 
 var client = new ZedClient(
-    "https://registry.zpkg.tech",
+    "https://registry.zpkg.net",
     System.getenv("ZED_TOKEN")
 );
 var metadata = client.getPackage("acme", "http-kit");

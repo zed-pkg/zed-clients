@@ -20,15 +20,23 @@ class RegistryException(
 ) : RuntimeException("registry error $status: $code")
 
 class ZedClient(
-    registryUrl: String = "https://registry.zpkg.tech",
+    registryUrl: String = "https://registry.zpkg.net",
     private val token: String? = null,
     private val timeout: Duration = Duration.ofSeconds(30),
     private val http: HttpClient = HttpClient.newBuilder()
         .followRedirects(HttpClient.Redirect.NEVER)
         .connectTimeout(Duration.ofSeconds(10))
         .build(),
+    /** Lets the token travel over plain HTTP to a registry on another machine. */
+    allowInsecureTransport: Boolean = false,
 ) {
     private val base: URI = normalizeBase(registryUrl)
+
+    init {
+        require(token.isNullOrBlank() || allowInsecureTransport || base.scheme == "https" || isLoopbackHost(base.host)) {
+            "refusing to send a token over plain HTTP; use https, or set allowInsecureTransport"
+        }
+    }
 
     fun packageJson(org: String, name: String): String =
         json("GET", "/v1/packages/${segment(org)}/${segment(name)}")
@@ -173,6 +181,10 @@ class ZedClient(
         private const val MAX_JSON_BYTES = 16 * 1024 * 1024
         private const val MAX_ARTIFACT_BYTES = 100 * 1024 * 1024
         private val HEX_64 = Regex("^[0-9a-f]{64}$")
+
+        private fun isLoopbackHost(host: String): Boolean =
+            host.equals("localhost", ignoreCase = true) || host == "[::1]" || host == "::1" ||
+                host.matches(Regex("127(\\.\\d{1,3}){3}"))
 
         private fun normalizeBase(raw: String): URI {
             val uri = URI(raw.trim())

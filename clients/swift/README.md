@@ -14,7 +14,7 @@ and Linux:
 import ZedClient
 
 let client = try ZedClient(
-    registryURL: "https://registry.zpkg.tech",
+    registryURL: "https://registry.zpkg.net",
     token: ProcessInfo.processInfo.environment["ZED_TOKEN"]
 )
 let metadata = try await client.getPackage(org: "acme", name: "http-kit")

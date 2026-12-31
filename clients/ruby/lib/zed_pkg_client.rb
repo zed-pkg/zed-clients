@@ -19,12 +19,16 @@ module ZedPkg
   end
 
   class Client
-    DEFAULT_REGISTRY_URL = "https://registry.zpkg.tech"
+    DEFAULT_REGISTRY_URL = "https://registry.zpkg.net"
     MAX_RESPONSE_BYTES = 16 * 1024 * 1024
     MAX_ARTIFACT_BYTES = 100 * 1024 * 1024
 
-    def initialize(registry_url: DEFAULT_REGISTRY_URL, token: nil, open_timeout: 10, read_timeout: 30)
+    def initialize(registry_url: DEFAULT_REGISTRY_URL, token: nil, open_timeout: 10, read_timeout: 30, allow_insecure_transport: false)
       @base = normalize_base(registry_url)
+      if token && !token.empty? && !allow_insecure_transport && insecure?(@base)
+        raise ArgumentError, "refusing to send a token over plain HTTP; use https, or set allow_insecure_transport"
+      end
+
       @token = token
       @open_timeout = open_timeout
       @read_timeout = read_timeout
@@ -93,6 +97,12 @@ module ZedPkg
     end
 
     private
+
+    def insecure?(base)
+      uri = URI.parse(base)
+      host = uri.hostname.downcase
+      uri.scheme == "http" && !["localhost", "::1"].include?(host) && !host.match?(/\A127(\.\d{1,3}){3}\z/)
+    end
 
     def normalize_base(raw)
       uri = URI.parse(raw.to_s.strip)

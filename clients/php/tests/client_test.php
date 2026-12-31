@@ -19,4 +19,21 @@ if ($failed) {
 }
 
 new Client('https://example.com/api/');
+
+$refused = 0;
+foreach (['http://10.0.0.5', 'http://registry', 'http://r.internal'] as $url) {
+    try {
+        new Client($url, 'token');
+    } catch (RuntimeException) {
+        $refused++;
+    }
+    new Client($url, 'token', allowInsecureTransport: true);
+    new Client($url);
+}
+if ($refused !== 3) {
+    fwrite(STDERR, "a token was accepted for plain HTTP\n");
+    exit(1);
+}
+new Client('http://127.0.0.1:8080', 'token');
+new Client('http://[::1]:8080', 'token');
 echo "php client validation passed\n";

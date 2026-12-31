@@ -55,7 +55,7 @@ void main() {
   });
 
   test('insecure download urls are rejected', () {
-    const base = 'https://registry.zpkg.tech';
+    const base = 'https://registry.zpkg.net';
     for (final raw in ['http://evil.example/a', 'file:///etc/passwd']) {
       expect(
         () => client.allowedDownloadUrl(raw, base),
@@ -103,17 +103,38 @@ void main() {
       );
     });
     final zed = ZedClient(
-      registryUrl: 'https://registry.zpkg.tech/',
+      registryUrl: 'https://registry.zpkg.net/',
       httpClient: mock,
     );
     final pkg = await zed.getPackage('acme', 'kit');
     expect(
       seen.url.toString(),
-      'https://registry.zpkg.tech/v1/packages/acme/kit',
+      'https://registry.zpkg.net/v1/packages/acme/kit',
     );
     expect(seen.headers.containsKey('authorization'), isFalse);
     expect(pkg.latest, '1.2.0');
     expect(pkg.versionScheme, 'calver');
+  });
+
+  test('a token needs https or this machine', () {
+    for (final url in [
+      'http://10.0.0.5',
+      'http://registry',
+      'http://r.internal',
+      'http://r.localhost',
+    ]) {
+      expect(
+          () => ZedClient(registryUrl: url, token: 't'), throwsArgumentError);
+      ZedClient(registryUrl: url);
+      ZedClient(registryUrl: url, token: 't', allowInsecureTransport: true);
+    }
+    for (final url in [
+      'http://localhost:8080',
+      'http://127.0.0.1:8080',
+      'http://[::1]:8080',
+    ]) {
+      ZedClient(registryUrl: url, token: 't');
+    }
   });
 
   test(

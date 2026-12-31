@@ -1,6 +1,6 @@
 # zed-clients
 
-Official client SDKs for the [Zed package registry](https://zpkg.tech), with one
+Official client SDKs for the [Zed package registry](https://zpkg.net), with one
 release set and one root `.zpkg.toml` / `.zpkg.lock`. The SDKs follow the shared
 contract from [zed-interfaces](https://github.com/zed-pkg/zed-interfaces); Rust
 and WebAssembly consume its Rust types directly, while the other packages keep
