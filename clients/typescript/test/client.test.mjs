@@ -279,11 +279,14 @@ test("download allows loopback HTTP and enforces streamed and declared caps", as
   );
 });
 
-test("a cleartext registry on a public host is refused unless opted into", () => {
-  for (const registryUrl of ["http://registry.dev", "http://8.8.8.8"]) {
+test("a plain-http registry on another machine is refused unless opted into", () => {
+  for (const registryUrl of [
+    "http://registry.dev", "http://8.8.8.8", "http://10.0.0.5", "http://registry",
+    "http://r.svc.cluster.local", "http://r.internal", "http://r.localhost",
+  ]) {
     assert.throws(
       () => new ZedClient({ registryUrl }),
-      /refusing cleartext http:\/\/ to public host/,
+      /refusing plain http:\/\//,
       registryUrl,
     );
     assert.ok(new ZedClient({ registryUrl, allowInsecureTransport: true }), registryUrl);
@@ -301,10 +304,9 @@ test("credentials in the registry URL stay refused even with the opt-in", () => 
   }
 });
 
-test("loopback and in-cluster registries need no opt-in", () => {
+test("https and loopback registries need no opt-in", () => {
   for (const registryUrl of [
-    "https://registry.zpkg.tech", "http://localhost:8080", "http://127.0.0.1:8080",
-    "http://10.0.0.5", "http://registry", "http://r.svc.cluster.local",
+    "https://registry.zpkg.net", "http://localhost:8080", "http://127.0.0.1:8080", "http://[::1]:8080",
   ]) {
     assert.ok(new ZedClient({ registryUrl }), registryUrl);
   }

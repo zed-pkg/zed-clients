@@ -1,11 +1,11 @@
 # zed_pkg_client (Erlang)
 
-Erlang/OTP SDK for the [zed-pkg](https://zpkg.tech) registry. Stdlib only
+Erlang/OTP SDK for the [zed-pkg](https://zpkg.net) registry. Stdlib only
 (`httpc` + the OTP 27+ `json` module + `crypto`); maps mirror the JSON
 Schemas in `zed-interfaces/schemas/`.
 
 ```erlang
-{ok, Client0} = zed_pkg_client:new(<<"https://registry.zpkg.tech">>),
+{ok, Client0} = zed_pkg_client:new(<<"https://registry.zpkg.net">>),
 {ok, Package} = zed_pkg_client:get_package(Client0, <<"acme">>, <<"kit">>),
 {ok, Version} = zed_pkg_client:get_version(Client0, <<"acme">>, <<"kit">>, <<"1.2.0">>),
 {ok, Bytes} = zed_pkg_client:download_artifact(Client0, Version), % sha256-verified

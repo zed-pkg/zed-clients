@@ -219,3 +219,27 @@ func TestPublishRejectsOversizedAndMismatchedInputsBeforeTransport(t *testing.T)
 		t.Fatalf("transport called %d times", calls)
 	}
 }
+
+func TestTokenNeedsHTTPSOrThisMachine(t *testing.T) {
+	for base, sent := range map[string]bool{
+		"http://10.0.0.5": false, "http://registry": false, "http://r.internal": false,
+		"http://r.localhost": false, "http://localhost:8080": true, "http://127.0.0.1:8080": true,
+		"http://[::1]:8080": true, "https://registry.zpkg.net": true,
+	} {
+		client, err := New(base)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := client.normalizedBase(); err != nil {
+			t.Fatalf("%s without a token: %v", base, err)
+		}
+		client.Token = "token"
+		if _, err := client.normalizedBase(); (err == nil) != sent {
+			t.Fatalf("%s with a token: %v", base, err)
+		}
+		client.AllowInsecureTransport = true
+		if _, err := client.normalizedBase(); err != nil {
+			t.Fatalf("%s when allowed: %v", base, err)
+		}
+	}
+}

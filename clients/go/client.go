@@ -21,7 +21,7 @@ import (
 	"time"
 )
 
-const DefaultRegistryURL = "https://registry.zpkg.tech"
+const DefaultRegistryURL = "https://registry.zpkg.net"
 const DefaultTimeout = 30 * time.Second
 
 const (
@@ -181,6 +181,9 @@ type Client struct {
 	Base  string
 	Token string
 	HTTP  *http.Client
+	// AllowInsecureTransport lets the token travel over plain HTTP to a registry
+	// that is not on this machine. Anyone on the way can read it.
+	AllowInsecureTransport bool
 }
 
 func New(base string) (*Client, error) {
@@ -210,17 +213,13 @@ func (c *Client) String() string {
 	return fmt.Sprintf("ZedClient(base=%s, token=[REDACTED])", c.Base)
 }
 
-func internalHostAllowed(host string) bool {
-	host = strings.ToLower(strings.Trim(host, "[]"))
-	if host == "" || host == "localhost" || strings.HasSuffix(host, ".localhost") {
+// isLoopbackHost reports whether host is this machine.
+func isLoopbackHost(host string) bool {
+	if strings.EqualFold(host, "localhost") {
 		return true
 	}
-	if ip := net.ParseIP(host); ip != nil {
-		return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast()
-	}
-	return !strings.Contains(host, ".") ||
-		strings.HasSuffix(host, ".svc.cluster.local") ||
-		strings.HasSuffix(host, ".internal")
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	return ip != nil && ip.IsLoopback()
 }
 
 func normalizeRegistryURL(raw string) (string, error) {
@@ -264,8 +263,8 @@ func (c *Client) normalizedBase() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if strings.TrimSpace(c.Token) != "" && parsed.Scheme == "http" && !internalHostAllowed(parsed.Hostname()) {
-		return "", fmt.Errorf("refusing cleartext HTTP to public host %q while carrying a token", parsed.Hostname())
+	if strings.TrimSpace(c.Token) != "" && parsed.Scheme == "http" && !c.AllowInsecureTransport && !isLoopbackHost(parsed.Hostname()) {
+		return "", fmt.Errorf("refusing to send a token over plain HTTP to %q; use https, or set AllowInsecureTransport", parsed.Hostname())
 	}
 	return base, nil
 }

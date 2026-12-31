@@ -172,7 +172,7 @@ pub fn authenticated_operations_require_a_token_before_transport_test() {
 }
 
 pub fn insecure_download_urls_are_rejected_test() {
-  let base = "https://registry.zpkg.tech"
+  let base = "https://registry.zpkg.net"
   client.allowed_download_url("http://evil.example/a", base)
   |> should.be_error
   client.allowed_download_url("file:///etc/passwd", base)
@@ -202,7 +202,7 @@ pub fn get_package_decodes_metadata_test() {
     <> "\"versions\":[\"1.2.0\"],\"version_scheme\":\"calver\","
     <> "\"unknown_future_field\":true}"
   let zed =
-    client.new("https://registry.zpkg.tech/")
+    client.new("https://registry.zpkg.net/")
     |> client.with_transport(
       canned(200, body, fn(req) {
         req.path
@@ -224,9 +224,30 @@ pub fn get_package_decodes_metadata_test() {
   |> should.equal(["1.2.0"])
 }
 
+pub fn a_token_needs_https_or_this_machine_test() {
+  let claim = fn(base, allowed) {
+    client.new(base)
+    |> client.with_token("t")
+    |> client.with_insecure_transport(allowed)
+    |> client.with_transport(
+      canned(409, "{\"code\":\"org_taken\"}", fn(_) { Nil }),
+    )
+    |> client.claim_org("acme")
+  }
+  ["http://10.0.0.5", "http://registry", "http://r.internal"]
+  |> list.each(fn(base) {
+    let assert Error(client.InsecureTransport(_)) = claim(base, False)
+    let assert Error(client.ApiError(..)) = claim(base, True)
+  })
+  ["http://localhost:8080", "http://127.0.0.1:8080", "http://[::1]:8080"]
+  |> list.each(fn(base) {
+    let assert Error(client.ApiError(..)) = claim(base, False)
+  })
+}
+
 pub fn api_errors_carry_the_registry_code_test() {
   let zed =
-    client.new("https://registry.zpkg.tech")
+    client.new("https://registry.zpkg.net")
     |> client.with_token("  zpkg_t  ")
     |> client.with_transport(
       canned(409, "{\"code\":\"org_taken\",\"message\":\"claimed\"}", fn(req) {
@@ -243,7 +264,7 @@ pub fn api_errors_carry_the_registry_code_test() {
 
 pub fn blank_structured_error_code_uses_http_fallback_test() {
   let zed =
-    client.new("https://registry.zpkg.tech")
+    client.new("https://registry.zpkg.net")
     |> client.with_token("token")
     |> client.with_transport(
       canned(409, "{\"code\":\"   \",\"message\":\"detail\"}", fn(_) { Nil }),
@@ -256,7 +277,7 @@ pub fn blank_structured_error_code_uses_http_fallback_test() {
 
 pub fn non_json_error_bodies_map_to_http_status_test() {
   let zed =
-    client.new("https://registry.zpkg.tech")
+    client.new("https://registry.zpkg.net")
     |> client.with_transport(canned(500, "boom", fn(_) { Nil }))
   client.get_version(zed, "acme", "kit", "1.2.0")
   |> should.equal(
@@ -269,7 +290,7 @@ pub fn oversized_error_body_is_not_retained_test() {
     list.repeat("x", client.max_error_body_bytes + 1)
     |> string.concat
   let zed =
-    client.new("https://registry.zpkg.tech")
+    client.new("https://registry.zpkg.net")
     |> client.with_transport(canned(502, body, fn(_) { Nil }))
   client.get_package(zed, "acme", "kit")
   |> should.equal(
@@ -283,7 +304,7 @@ pub fn oversized_error_body_is_not_retained_test() {
 
 pub fn yank_and_restore_post_the_canonical_flag_test() {
   let zed =
-    client.new("https://registry.zpkg.tech")
+    client.new("https://registry.zpkg.net")
     |> client.with_token("zpkg_t")
     |> client.with_transport(fn(req, _timeout) {
       req.path
@@ -317,7 +338,7 @@ pub fn download_verifies_sha_omits_auth_and_preserves_gateway_test() {
   let bytes = bit_array.from_string("artifact-bytes")
   let digest = client.sha256_hex(bytes)
   let zed =
-    client.new("https://registry.zpkg.tech/gateway")
+    client.new("https://registry.zpkg.net/gateway")
     |> client.with_token("zpkg_t")
     |> client.with_transport(fn(req, _timeout) {
       // Bearer token must not leak to the download host.
@@ -340,7 +361,7 @@ pub fn download_verifies_sha_omits_auth_and_preserves_gateway_test() {
 
 pub fn download_rejects_sha_mismatch_test() {
   let zed =
-    client.new("https://registry.zpkg.tech")
+    client.new("https://registry.zpkg.net")
     |> client.with_transport(fn(_req, _timeout) {
       Ok(response.Response(
         status: 200,
@@ -365,7 +386,7 @@ pub fn download_rejects_oversize_body_test() {
     list.repeat(<<0>>, limit + 64)
     |> bit_array.concat
   let zed =
-    client.new("https://registry.zpkg.tech")
+    client.new("https://registry.zpkg.net")
     |> client.with_transport(fn(_req, _timeout) {
       Ok(response.Response(status: 200, headers: [], body: oversize))
     })
@@ -397,7 +418,7 @@ pub fn multipart_body_layout_test() {
 
 pub fn publish_rejects_coordinate_mismatch_before_transport_test() {
   let zed =
-    client.new("https://registry.zpkg.tech")
+    client.new("https://registry.zpkg.net")
     |> client.with_token("token")
     |> client.with_transport(forbidden_transport)
   let result =
@@ -420,7 +441,7 @@ pub fn publish_sends_fixed_filename_multipart_put_test() {
   let body =
     "{\"org\":\"acme\",\"name\":\"kit\",\"version\":\"1.2.0\",\"sha256\":\"abc\"}"
   let zed =
-    client.new("https://registry.zpkg.tech")
+    client.new("https://registry.zpkg.net")
     |> client.with_token("zpkg_t")
     |> client.with_transport(
       canned(200, body, fn(req) {

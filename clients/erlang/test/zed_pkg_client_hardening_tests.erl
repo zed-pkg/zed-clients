@@ -100,7 +100,7 @@ hostile_segments_and_missing_tokens_fail_before_transport_test() ->
     ).
 
 artifact_url_policy_rejects_credentials_fragments_and_unsupported_schemes_test() ->
-    Base = <<"https://registry.zpkg.tech">>,
+    Base = <<"https://registry.zpkg.net">>,
     lists:foreach(
         fun(Url) ->
             ?assertMatch(

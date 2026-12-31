@@ -22,7 +22,7 @@ import zed_pkg_client/model.{
   type SearchResponse, type VersionMetadata, type YankResponse,
 }
 
-pub const default_registry_url = "https://registry.zpkg.tech"
+pub const default_registry_url = "https://registry.zpkg.net"
 
 /// Bounds every request (connect + read), in milliseconds.
 pub const default_timeout_ms = 30_000
@@ -74,6 +74,7 @@ pub opaque type Client {
   Client(
     base: String,
     token: Option(String),
+    allow_insecure_transport: Bool,
     timeout_ms: Int,
     transport: Transport,
     configuration_error: Option(ClientError),
@@ -89,6 +90,7 @@ pub fn new(base: String) -> Client {
       Client(
         base: base,
         token: None,
+        allow_insecure_transport: False,
         timeout_ms: default_timeout_ms,
         transport: httpc_transport,
         configuration_error: None,
@@ -97,6 +99,7 @@ pub fn new(base: String) -> Client {
       Client(
         base: default_registry_url,
         token: None,
+        allow_insecure_transport: False,
         timeout_ms: default_timeout_ms,
         transport: httpc_transport,
         configuration_error: Some(error),
@@ -113,6 +116,12 @@ pub fn with_token(client: Client, token: String) -> Client {
     "" -> Client(..client, token: None)
     _ -> Client(..client, token: Some(token))
   }
+}
+
+/// Lets the token travel over plain HTTP to a registry that is not on this
+/// machine. Anyone on the way can read it.
+pub fn with_insecure_transport(client: Client, allowed: Bool) -> Client {
+  Client(..client, allow_insecure_transport: allowed)
 }
 
 pub fn with_timeout(client: Client, timeout_ms: Int) -> Client {
@@ -434,29 +443,14 @@ fn authorize(
   }
 }
 
-fn internal_host_allowed(host: String) -> Bool {
+/// This machine: `localhost` or a loopback address.
+fn is_loopback_host(host: String) -> Bool {
   let host = string.lowercase(host)
-  let octets = string.split(host, ".") |> list.map(int.parse)
-  let private_v4 = case octets {
-    [Ok(a), Ok(b), Ok(_), Ok(_)] ->
-      a == 127
-      || a == 10
-      || { a == 172 && b >= 16 && b <= 31 }
-      || { a == 192 && b == 168 }
-      || { a == 169 && b == 254 }
+  let is_v4 = case string.split(host, ".") |> list.map(int.parse) {
+    [Ok(127), Ok(_), Ok(_), Ok(_)] -> True
     _ -> False
   }
-  host == ""
-  || host == "localhost"
-  || string.ends_with(host, ".localhost")
-  || host == "::1"
-  || string.starts_with(host, "fc")
-  || string.starts_with(host, "fd")
-  || string.starts_with(host, "fe8")
-  || private_v4
-  || !string.contains(host, ".")
-  || string.ends_with(host, ".svc.cluster.local")
-  || string.ends_with(host, ".internal")
+  is_v4 || host == "localhost" || host == "::1" || host == "[::1]"
 }
 
 fn credential_transport_ok(client: Client) -> Bool {
@@ -466,7 +460,8 @@ fn credential_transport_ok(client: Client) -> Bool {
       case uri.parse(client.base) {
         Ok(parsed) ->
           case parsed.scheme, parsed.host {
-            Some("http"), Some(host) -> internal_host_allowed(host)
+            Some("http"), Some(host) ->
+              client.allow_insecure_transport || is_loopback_host(host)
             _, _ -> True
           }
         Error(_) -> True
@@ -482,7 +477,7 @@ fn send(
   use <- bool.guard(
     when: !credential_transport_ok(client),
     return: Error(InsecureTransport(
-      message: "refusing cleartext HTTP to a public registry host while carrying a token",
+      message: "refusing to send a token over plain HTTP; use https, or allow it for this registry",
     )),
   )
   client.transport(req, client.timeout_ms)

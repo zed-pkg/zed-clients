@@ -14,7 +14,7 @@ fn forbidden_transport(
 
 pub fn malformed_publish_meta_fails_before_transport_test() {
   let zed =
-    client.new("https://registry.zpkg.tech")
+    client.new("https://registry.zpkg.net")
     |> client.with_token("token")
     |> client.with_transport(forbidden_transport)
   let result =

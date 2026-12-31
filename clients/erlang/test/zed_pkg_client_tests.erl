@@ -31,7 +31,7 @@ download_limit_caps_at_ceiling_test() ->
     ?assertEqual(Ceiling, zed_pkg_client:download_limit(Ceiling)).
 
 insecure_download_urls_are_rejected_test() ->
-    Base = <<"https://registry.zpkg.tech">>,
+    Base = <<"https://registry.zpkg.net">>,
     ?assertMatch(
         {error, {insecure_download_url, _}},
         zed_pkg_client:allowed_download_url(<<"http://evil.example/a">>, Base)
@@ -227,3 +227,26 @@ publish_round_trip_test() ->
     ),
     ?assertMatch({_, _}, binary:match(Request, <<"authorization: Bearer zpkg_t">>)),
     ?assertMatch({_, _}, binary:match(Request, <<"multipart/form-data; boundary=zedpkg">>)).
+
+a_token_needs_https_or_this_machine_test() ->
+    Headers = [{"authorization", "Bearer t"}],
+    Check = fun(Url) ->
+        {ok, Client} = zed_pkg_client:new(Url),
+        ok = zed_pkg_client:credential_transport_ok(
+            zed_pkg_client:with_insecure_transport(Client, true), Headers
+        ),
+        zed_pkg_client:credential_transport_ok(Client, Headers)
+    end,
+    [
+        ?assertMatch({error, {insecure_transport, _}}, Check(Url))
+     || Url <- [<<"http://10.0.0.5">>, <<"http://registry">>, <<"http://r.internal">>]
+    ],
+    [
+        ?assertEqual(ok, Check(Url))
+     || Url <- [
+            <<"http://localhost:8080">>,
+            <<"http://127.0.0.1:8080">>,
+            <<"http://[::1]:8080">>,
+            <<"https://registry.zpkg.net">>
+        ]
+    ].

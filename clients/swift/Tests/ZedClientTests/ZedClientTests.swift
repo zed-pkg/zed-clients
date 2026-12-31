@@ -265,6 +265,17 @@ final class ZedClientTests: XCTestCase {
         }
     }
 
+    func testATokenNeedsHTTPSOrThisMachine() throws {
+        for url in ["http://10.0.0.5", "http://registry", "http://r.internal"] {
+            XCTAssertThrowsError(try ZedClient(registryURL: url, token: "t"))
+            _ = try ZedClient(registryURL: url)
+            _ = try ZedClient(registryURL: url, token: "t", allowInsecureTransport: true)
+        }
+        for url in ["http://localhost:8080", "http://127.0.0.1:8080", "http://[::1]:8080"] {
+            _ = try ZedClient(registryURL: url, token: "t")
+        }
+    }
+
     func testRejectsHostileSegmentsBeforeTransport() async throws {
     let client = try makeClient()
     let hostileValues = [

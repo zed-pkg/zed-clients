@@ -136,23 +136,13 @@ fn download_limit(size: u64) -> u64 {
     }
 }
 
-fn internal_host_allowed(host: &str) -> bool {
-    let host = host.trim_matches(['[', ']']).to_ascii_lowercase();
-    if host.is_empty() || host == "localhost" || host.ends_with(".localhost") {
-        return true;
-    }
-    if let Ok(ip) = host.parse::<std::net::IpAddr>() {
-        return match ip {
-            std::net::IpAddr::V4(ip) => ip.is_loopback() || ip.is_private() || ip.is_link_local(),
-            std::net::IpAddr::V6(ip) => {
-                let bytes = ip.octets();
-                ip.is_loopback()
-                    || bytes[0] & 0xfe == 0xfc
-                    || (bytes[0] == 0xfe && bytes[1] & 0xc0 == 0x80)
-            }
-        };
-    }
-    !host.contains('.') || host.ends_with(".svc.cluster.local") || host.ends_with(".internal")
+/// This machine: `localhost` or a loopback address.
+fn is_loopback_host(host: &str) -> bool {
+    let host = host.trim_matches(['[', ']']);
+    host.eq_ignore_ascii_case("localhost")
+        || host
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|address| address.is_loopback())
 }
 
 fn cleartext_base_host(base: &str) -> Option<&str> {
@@ -326,6 +316,7 @@ pub struct ZedClient {
     base: String,
     token: Option<String>,
     token_error: Option<String>,
+    allow_insecure_transport: bool,
     timeout_ms: u32,
     configuration_error: Option<String>,
 }
@@ -345,6 +336,7 @@ impl ZedClient {
             base,
             token: None,
             token_error: None,
+            allow_insecure_transport: false,
             timeout_ms: DEFAULT_TIMEOUT_MS,
             configuration_error,
         }
@@ -363,6 +355,13 @@ impl ZedClient {
             self.token = Some(trimmed.to_string());
             self.token_error = None;
         }
+    }
+
+    /// Lets the token travel over plain HTTP to a registry that is not on this
+    /// machine. Anyone on the way can read it.
+    #[wasm_bindgen(js_name = withInsecureTransport)]
+    pub fn with_insecure_transport(&mut self, allowed: bool) {
+        self.allow_insecure_transport = allowed;
     }
 
     #[wasm_bindgen(js_name = withTimeoutMs)]
@@ -406,9 +405,9 @@ impl ZedClient {
         self.ensure_configured()?;
         if authorized {
             if let Some(host) = cleartext_base_host(&self.base) {
-                if !internal_host_allowed(host) {
+                if !self.allow_insecure_transport && !is_loopback_host(host) {
                     return Err(js_error(
-                        "refusing cleartext HTTP to a public registry host while carrying a token",
+                        "refusing to send a token over plain HTTP; use https, or allow it for this registry",
                     ));
                 }
             }
@@ -741,7 +740,7 @@ mod tests {
 
     #[test]
     fn download_urls_reject_credentials_fragments_and_insecure_schemes() {
-        let base = "https://registry.zpkg.tech/gateway";
+        let base = "https://registry.zpkg.net/gateway";
         for raw in [
             "http://evil.example/artifact",
             "file:///etc/passwd",
@@ -756,7 +755,7 @@ mod tests {
         assert!(allowed_download_url("https://cdn.example/a", base).is_ok());
         assert_eq!(
             resolve_download_url("artifacts/hash", base, "abc").unwrap(),
-            "https://registry.zpkg.tech/gateway/artifacts/hash"
+            "https://registry.zpkg.net/gateway/artifacts/hash"
         );
         for invalid in [
             "../escape",

@@ -1,6 +1,6 @@
 # zed-client-wasm
 
-WebAssembly SDK for the [zed-pkg](https://zpkg.tech) registry, compiled from
+WebAssembly SDK for the [zed-pkg](https://zpkg.net) registry, compiled from
 Rust with [`wasm-pack`](https://rustwasm.github.io/wasm-pack/). Runs in
 browsers and workers via the global `fetch`; reuses the `zed-interfaces` DTOs
 so it cannot drift from the contract.
@@ -9,7 +9,7 @@ so it cannot drift from the contract.
 import init, { ZedClient } from "@zed-pkg/client-wasm";
 
 await init();
-const client = new ZedClient("https://registry.zpkg.tech");
+const client = new ZedClient("https://registry.zpkg.net");
 const pkg = await client.getPackage("acme", "kit");
 const version = await client.getVersion("acme", "kit", pkg.latest);
 const bytes = await client.downloadArtifact(version); // sha256-verified

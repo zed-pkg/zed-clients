@@ -20,7 +20,7 @@ import uuid
 from dataclasses import dataclass, field, fields
 from typing import Any, Optional
 
-DEFAULT_REGISTRY_URL = "https://registry.zpkg.tech"
+DEFAULT_REGISTRY_URL = "https://registry.zpkg.net"
 USER_AGENT = "zed-client-python/0.1.1"
 DEFAULT_TIMEOUT = 30.0
 MAX_ARTIFACT_BYTES = 100 * 1024 * 1024
@@ -37,18 +37,6 @@ def _is_loopback_host(host: str) -> bool:
         return ipaddress.ip_address(host).is_loopback
     except ValueError:
         return False
-
-
-def _internal_host_allowed(host: str) -> bool:
-    host = host.lower().strip("[]")
-    if not host or host == "localhost" or host.endswith(".localhost"):
-        return True
-    try:
-        address = ipaddress.ip_address(host)
-        return address.is_loopback or address.is_private or address.is_link_local
-    except ValueError:
-        return ("." not in host or host.endswith(".svc.cluster.local")
-                or host.endswith(".internal"))
 
 
 def _download_limit(size: int) -> int:
@@ -126,10 +114,11 @@ def _normalize_registry_url(
             "without query or fragment"
         )
     if (credentialed and parsed.scheme == "http"
-            and not _internal_host_allowed(parsed.hostname)
+            and not _is_loopback_host(parsed.hostname)
             and not allow_insecure_transport):
         raise ValueError(
-            f"refusing cleartext HTTP to public host {parsed.hostname!r} while carrying a token"
+            f"refusing to send a token over plain HTTP to {parsed.hostname!r}; "
+            "use https, or set allow_insecure_transport"
         )
     for index, encoded_segment in enumerate(parsed.path.split("/"), start=1):
         if not encoded_segment:

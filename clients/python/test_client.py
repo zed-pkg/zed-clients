@@ -77,8 +77,8 @@ class UrlAndConstructionTest(unittest.TestCase):
         self.assertEqual(package_path("a?b", "c#d"), "/v1/packages/a%3Fb/c%23d")
 
     def test_base_url_is_validated_and_token_is_redacted(self):
-        client = ZedClient(" https://registry.zpkg.tech/gateway/// ", token="very-secret")
-        self.assertEqual(client.base, "https://registry.zpkg.tech/gateway")
+        client = ZedClient(" https://registry.zpkg.net/gateway/// ", token="very-secret")
+        self.assertEqual(client.base, "https://registry.zpkg.net/gateway")
         self.assertIn("[REDACTED]", repr(client))
         self.assertNotIn("very-secret", repr(client))
         for invalid in (
@@ -259,7 +259,7 @@ class DownloadArtifactTest(unittest.TestCase):
                 self.assertEqual(destination.last_path, "")
 
     def test_insecure_and_oversized_downloads_are_rejected(self):
-        client = ZedClient("https://registry.zpkg.tech", token="zpkg_t")
+        client = ZedClient("https://registry.zpkg.net", token="zpkg_t")
         for target in ("http://evil.example/artifact", "file:///etc/passwd"):
             with self.subTest(target=target), self.assertRaises(ZedApiError) as context:
                 client.download_artifact(_version(target, b"x"), "/dev/null")

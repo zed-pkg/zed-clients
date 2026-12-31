@@ -142,7 +142,7 @@ test("base URL and path validation reject credential and traversal hazards", () 
         coordinate,
         "json",
       ),
-    /refusing cleartext http/,
+    /refusing plain http/,
   );
   assert.equal(
     dependencyGraphDownloadUrl(

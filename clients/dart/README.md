@@ -1,12 +1,12 @@
 # zed_pkg_client (Dart)
 
-Dart SDK for the [zed-pkg](https://zpkg.tech) registry. Models mirror the
+Dart SDK for the [zed-pkg](https://zpkg.net) registry. Models mirror the
 JSON Schemas in `zed-interfaces/schemas/`.
 
 ```dart
 import 'package:zed_pkg_client/zed_pkg_client.dart';
 
-final client = ZedClient(); // https://registry.zpkg.tech
+final client = ZedClient(); // https://registry.zpkg.net
 final pkg = await client.getPackage('acme', 'kit');
 final version = await client.getVersion('acme', 'kit', pkg.latest!);
 final bytes = await client.downloadArtifact(version); // sha256-verified

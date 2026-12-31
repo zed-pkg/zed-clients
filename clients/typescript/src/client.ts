@@ -8,7 +8,7 @@ import type {
   YankResponse,
 } from "./types.js";
 
-export const DEFAULT_REGISTRY_URL = "https://registry.zpkg.tech";
+export const DEFAULT_REGISTRY_URL = "https://registry.zpkg.net";
 
 /** Bounds every request, including streamed response-body consumption. */
 export const DEFAULT_TIMEOUT_MS = 30_000;
@@ -122,30 +122,18 @@ export interface ClientOptions {
   /** Per-request timeout in milliseconds (default {@link DEFAULT_TIMEOUT_MS}). */
   timeoutMs?: number;
   /**
-   * Permit a cleartext `http://` registry on a public host.
+   * Permit a plain `http://` registry that is not on this machine.
    *
-   * The registry token travels on every request, so cleartext to a host
-   * outside loopback/private/in-cluster ranges exposes it. Development
-   * registries that are genuinely reachable over plain HTTP set this
-   * explicitly; it is never the default.
+   * Anyone on the way can read the registry token then. A registry inside a
+   * private network that has no HTTPS sets this explicitly.
    */
   allowInsecureTransport?: boolean;
 }
 
-/** Loopback, private/link-local IPs, and in-cluster names. */
-function internalHostAllowed(host: string): boolean {
+/** This machine: `localhost` or a loopback address. */
+function isLoopbackHost(host: string): boolean {
   host = host.toLowerCase().replace(/^\[|\]$/g, "");
-  if (host === "" || host === "localhost" || host.endsWith(".localhost")) return true;
-  if (host === "::1" || /^f[cd]/.test(host) || /^fe[89ab]/.test(host)) return true;
-  const v4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (v4) {
-    const a = Number(v4[1]);
-    const b = Number(v4[2]);
-    return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31)
-      || (a === 192 && b === 168) || (a === 169 && b === 254);
-  }
-  return !host.includes(".") || host.endsWith(".svc.cluster.local")
-    || host.endsWith(".internal");
+  return host === "localhost" || host === "::1" || /^127(?:\.\d{1,3}){3}$/.test(host);
 }
 
 /** Validate and normalize one registry base URL while preserving a path prefix. */
@@ -168,12 +156,10 @@ export function normalizeRegistryUrl(raw: string, allowInsecureTransport = false
       "registryUrl must be a credential-free absolute HTTP(S) URL without query or fragment",
     );
   }
-  // Scheme http alone is not enough: a bearer token must not cross a public
-  // hop in the clear.
-  if (url.protocol === "http:" && !internalHostAllowed(url.hostname) && !allowInsecureTransport) {
+  if (url.protocol === "http:" && !isLoopbackHost(url.hostname) && !allowInsecureTransport) {
     throw new TypeError(
-      `zed: refusing cleartext http:// to public host "${url.hostname}": ` +
-        "use https://, an in-cluster address, or loopback",
+      `zed: refusing plain http:// to "${url.hostname}": ` +
+        "use https://, or set allowInsecureTransport",
     );
   }
   url.pathname = url.pathname.replace(/\/+$/, "");

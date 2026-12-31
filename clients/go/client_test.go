@@ -40,9 +40,9 @@ func TestPathsMatchContract(t *testing.T) {
 }
 
 func TestRegistryURLIsValidatedAndTokenIsRedacted(t *testing.T) {
-	client := newTestClient(t, " https://registry.zpkg.tech/gateway/// ")
+	client := newTestClient(t, " https://registry.zpkg.net/gateway/// ")
 	client.Token = "very-secret"
-	if client.Base != "https://registry.zpkg.tech/gateway" {
+	if client.Base != "https://registry.zpkg.net/gateway" {
 		t.Fatalf("Base = %q", client.Base)
 	}
 	if strings.Contains(client.String(), "very-secret") || !strings.Contains(client.String(), "[REDACTED]") {
@@ -197,7 +197,7 @@ func TestDownloadArtifactStatusPolicyAndCaps(t *testing.T) {
 		t.Fatal("default error leaked remote message")
 	}
 
-	secureClient := newTestClient(t, "https://registry.zpkg.tech")
+	secureClient := newTestClient(t, "https://registry.zpkg.net")
 	for _, target := range []string{"http://evil.example/artifact", "file:///etc/passwd"} {
 		err := secureClient.DownloadArtifact(
 			&VersionMetadata{Sha256: "abc", DownloadURL: target},
@@ -237,7 +237,7 @@ func TestDownloadArtifactAllowsLoopbackHTTP(t *testing.T) {
 		_, _ = w.Write(body)
 	}))
 	defer server.Close()
-	client := newTestClient(t, "https://registry.zpkg.tech")
+	client := newTestClient(t, "https://registry.zpkg.net")
 	version := &VersionMetadata{
 		Sha256:      hex.EncodeToString(sum[:]),
 		Size:        uint64(len(body)),

@@ -1,7 +1,7 @@
 defmodule ZedPkgClient do
   @moduledoc "Core Elixir client for the zed-pkg registry."
 
-  @default_registry "https://registry.zpkg.tech"
+  @default_registry "https://registry.zpkg.net"
   @max_json_bytes 16 * 1024 * 1024
   @max_artifact_bytes 100 * 1024 * 1024
 
@@ -20,7 +20,15 @@ defmodule ZedPkgClient do
   @spec new(keyword()) :: t()
   def new(opts \\ []) do
     base_url = normalize_base(Keyword.get(opts, :registry_url, @default_registry))
-    %__MODULE__{base_url: base_url, token: Keyword.get(opts, :token), timeout: Keyword.get(opts, :timeout, 30_000)}
+    token = Keyword.get(opts, :token)
+
+    if is_binary(token) and token != "" and not Keyword.get(opts, :allow_insecure_transport, false) and
+         insecure?(URI.parse(base_url)) do
+      raise ArgumentError,
+            "refusing to send a token over plain HTTP; use https, or set allow_insecure_transport"
+    end
+
+    %__MODULE__{base_url: base_url, token: token, timeout: Keyword.get(opts, :timeout, 30_000)}
   end
 
   def package(client, org, name),
@@ -138,6 +146,13 @@ defmodule ZedPkgClient do
       base
     end
   end
+
+  defp insecure?(%URI{scheme: "http", host: host}) do
+    host = String.downcase(host)
+    host not in ["localhost", "::1", "[::1]"] and not Regex.match?(~r/\A127(\.\d{1,3}){3}\z/, host)
+  end
+
+  defp insecure?(_uri), do: false
 
   defp normalize_base(raw) do
     uri = URI.parse(String.trim(to_string(raw)))
