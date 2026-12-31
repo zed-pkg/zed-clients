@@ -6,6 +6,9 @@ import math
 import os
 import tempfile
 import unittest
+import urllib.error
+import urllib.request
+from unittest import mock
 
 from zed_pkg_client import (
     MAX_ARTIFACT_BYTES,
@@ -102,13 +105,20 @@ class HostileInputTest(unittest.TestCase):
                 ZedClient(base)
 
     def test_a_token_needs_https_or_this_machine(self):
-        for url in ("http://10.0.0.5", "http://registry", "http://r.internal", "http://r.localhost"):
+        for url in ("http://10.0.0.5", "http://127.300.1.1", "http://registry", "http://r.internal", "http://r.localhost"):
             with self.assertRaises(ValueError):
                 ZedClient(url, token="t")
             ZedClient(url)
             ZedClient(url, token="t", allow_insecure_transport=True)
         for url in ("http://localhost:8080", "http://127.0.0.1:8080", "http://[::1]:8080"):
             ZedClient(url, token="t")
+
+    def test_a_request_to_this_machine_uses_no_proxy(self):
+        with mock.patch.dict(os.environ, {"http_proxy": "http://proxy.invalid:1"}):
+            client = ZedClient("http://127.0.0.1:1", token="t")
+        with self.assertRaises(urllib.error.URLError) as caught:
+            client._open(urllib.request.Request("http://127.0.0.1:1/healthz"))
+        self.assertIsInstance(caught.exception.reason, ConnectionRefusedError)
 
     def test_timeout_must_be_positive_and_finite(self):
         for timeout in (0, -1, math.inf, -math.inf, math.nan):

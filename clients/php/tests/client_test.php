@@ -21,7 +21,7 @@ if ($failed) {
 new Client('https://example.com/api/');
 
 $refused = 0;
-foreach (['http://10.0.0.5', 'http://registry', 'http://r.internal'] as $url) {
+foreach (['http://10.0.0.5', 'http://127.300.1.1', 'http://registry', 'http://r.internal'] as $url) {
     try {
         new Client($url, 'token');
     } catch (RuntimeException) {
@@ -30,7 +30,7 @@ foreach (['http://10.0.0.5', 'http://registry', 'http://r.internal'] as $url) {
     new Client($url, 'token', allowInsecureTransport: true);
     new Client($url);
 }
-if ($refused !== 3) {
+if ($refused !== 4) {
     fwrite(STDERR, "a token was accepted for plain HTTP\n");
     exit(1);
 }

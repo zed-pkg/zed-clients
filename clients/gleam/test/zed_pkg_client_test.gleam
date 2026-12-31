@@ -234,7 +234,12 @@ pub fn a_token_needs_https_or_this_machine_test() {
     )
     |> client.claim_org("acme")
   }
-  ["http://10.0.0.5", "http://registry", "http://r.internal"]
+  [
+    "http://10.0.0.5",
+    "http://127.300.1.1",
+    "http://registry",
+    "http://r.internal",
+  ]
   |> list.each(fn(base) {
     let assert Error(client.InsecureTransport(_)) = claim(base, False)
     let assert Error(client.ApiError(..)) = claim(base, True)

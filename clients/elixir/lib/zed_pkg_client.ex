@@ -149,7 +149,7 @@ defmodule ZedPkgClient do
 
   defp insecure?(%URI{scheme: "http", host: host}) do
     host = String.downcase(host)
-    host not in ["localhost", "::1", "[::1]"] and not Regex.match?(~r/\A127(\.\d{1,3}){3}\z/, host)
+    host not in ["localhost", "::1", "[::1]"] and not Regex.match?(~r/\A127(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}\z/, host)
   end
 
   defp insecure?(_uri), do: false

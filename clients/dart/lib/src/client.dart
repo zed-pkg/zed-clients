@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show InternetAddress;
+import 'dart:io' show HttpClient, InternetAddress;
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart' show IOClient;
 
 import 'models.dart';
 
@@ -185,6 +186,14 @@ void verifySha256(List<int> bytes, String expected) {
   }
 }
 
+/// A request to this machine stays on it, whatever proxy is set.
+http.Client _defaultHttpClient() => IOClient(
+      HttpClient()
+        ..findProxy = (url) => _isLoopbackHost(url.host)
+            ? 'DIRECT'
+            : HttpClient.findProxyFromEnvironment(url),
+    );
+
 /// Client for the zed-pkg registry API.
 final class ZedClient {
   factory ZedClient({
@@ -216,7 +225,7 @@ final class ZedClient {
       token: normalizedToken == null || normalizedToken.isEmpty
           ? null
           : normalizedToken,
-      httpClient: httpClient ?? http.Client(),
+      httpClient: httpClient ?? _defaultHttpClient(),
       ownsHttpClient: httpClient == null,
       timeout: timeout,
     );

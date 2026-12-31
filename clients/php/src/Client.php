@@ -173,6 +173,10 @@ final class Client
             CURLOPT_TIMEOUT => $this->timeoutSeconds,
             CURLOPT_HTTPHEADER => $headers,
         ]);
+        if ($this->isLoopbackHost(parse_url($this->baseUrl)['host'])) {
+            // A request to this machine stays on it, whatever proxy is set.
+            curl_setopt($ch, CURLOPT_PROXY, '');
+        }
         if ($body !== null) {
             curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
         }
@@ -199,12 +203,13 @@ final class Client
     private function isLoopbackHost(string $host): bool
     {
         return in_array(strtolower($host), ['localhost', '::1', '[::1]'], true)
-            || preg_match('/^127(\.\d{1,3}){3}$/D', $host) === 1;
+            || preg_match('/^127(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/D', $host) === 1;
     }
 
     private function normalizeBaseUrl(string $raw): string
     {
-        $parts = parse_url(trim($raw));
+        $raw = trim($raw);
+        $parts = parse_url($raw);
         $valid = is_array($parts)
             && in_array($parts['scheme'] ?? '', ['http', 'https'], true)
             && isset($parts['host'])

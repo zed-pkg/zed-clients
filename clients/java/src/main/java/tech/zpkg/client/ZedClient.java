@@ -395,7 +395,7 @@ public final class ZedClient {
         return host.equalsIgnoreCase("localhost")
                 || host.equals("[::1]")
                 || host.equals("::1")
-                || host.matches("127(\\.\\d{1,3}){3}");
+                || host.matches("127(\\.(25[0-5]|2[0-4]\\d|1?\\d?\\d)){3}");
     }
 
     private static URI validateBaseUri(String input) {
