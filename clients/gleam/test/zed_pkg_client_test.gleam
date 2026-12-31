@@ -229,7 +229,9 @@ pub fn a_token_needs_https_or_this_machine_test() {
     client.new(base)
     |> client.with_token("t")
     |> client.with_insecure_transport(allowed)
-    |> client.with_transport(canned(409, "{\"code\":\"org_taken\"}", fn(_) { Nil }))
+    |> client.with_transport(
+      canned(409, "{\"code\":\"org_taken\"}", fn(_) { Nil }),
+    )
     |> client.claim_org("acme")
   }
   ["http://10.0.0.5", "http://registry", "http://r.internal"]
