@@ -11,8 +11,8 @@ repository = "https://github.com/zed-pkg/zed-clients"
 # crate. This keeps zed-cli, the SDK, and zed-lib on identical wire/model types.
 # Pin the source-composition interfaces authority and the zed-lib revision that
 # consumes that same immutable crate identity so nominal Rust types cannot split.
-zed-interfaces = { git = "https://github.com/zed-pkg/zed-interfaces.git", rev = "9aa495b561515fe79c720599d9c2f43266e59f22" }
-zed-lib = { git = "https://github.com/zed-pkg/zed-lib-core.git", rev = "a4ba0a6b68285dd9638a68a0b52b00d7a3c69a21" }
+zed-interfaces = { git = "https://github.com/zed-pkg/zed-interfaces.git", rev = "58290a301d3fd7dc91000e7765953b51845185dc" }
+zed-lib = { git = "https://github.com/zed-pkg/zed-lib-core.git", rev = "2906a09bc10e5208bbb30d89655e5bc43b149f3a" }
 hex = "0.4"
 percent-encoding = "2"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "multipart", "rustls-tls"] }
