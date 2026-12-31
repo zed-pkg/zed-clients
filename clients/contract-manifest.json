@@ -114,7 +114,7 @@
       "coordinate": "zed-pkg/zed-clients",
       "dir": "clients/rust",
       "implementationFileCount": 2,
-      "implementationSha256": "59c8ad276854fa3178a9abbf267f942d3f6f32ce25bc0fb4823b5bd024359a5c",
+      "implementationSha256": "80e7277aa98aae42a1c503f0856cb1f731de66b515ee5d89b841052189b833a9",
       "runtime": "rust",
       "schemaId": "https://zpkg.tech/schemas/client-api.schema.json",
       "schemaVersion": 1,
