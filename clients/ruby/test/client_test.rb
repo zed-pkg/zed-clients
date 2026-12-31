@@ -13,7 +13,7 @@ class ZedPkgClientTest < Minitest::Test
   end
 
   def test_a_token_needs_https_or_this_machine
-    %w[http://10.0.0.5 http://registry http://r.internal].each do |url|
+    %w[http://10.0.0.5 http://127.300.1.1 http://registry http://r.internal].each do |url|
       assert_raises(ArgumentError) { ZedPkg::Client.new(registry_url: url, token: "t") }
       ZedPkg::Client.new(registry_url: url)
       ZedPkg::Client.new(registry_url: url, token: "t", allow_insecure_transport: true)

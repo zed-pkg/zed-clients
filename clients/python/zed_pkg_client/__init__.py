@@ -248,6 +248,9 @@ class ZedClient:
             raise ValueError("timeout must be a positive finite number")
         self.timeout = timeout
         self._opener = opener or urllib.request.build_opener(_NoRedirectHandler())
+        self._direct_opener = opener or urllib.request.build_opener(
+            urllib.request.ProxyHandler({}), _NoRedirectHandler()
+        )
 
     def __repr__(self) -> str:
         return f"ZedClient(base={self.base!r}, token='[REDACTED]')"
@@ -287,7 +290,10 @@ class ZedClient:
         return headers
 
     def _open(self, request: urllib.request.Request):
-        return self._opener.open(request, timeout=self.timeout)
+        # A request to this machine stays on it, whatever proxy is set.
+        host = urllib.parse.urlsplit(request.full_url).hostname or ""
+        opener = self._direct_opener if _is_loopback_host(host) else self._opener
+        return opener.open(request, timeout=self.timeout)
 
     def _request(
         self,

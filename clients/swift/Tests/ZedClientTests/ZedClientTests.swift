@@ -266,7 +266,7 @@ final class ZedClientTests: XCTestCase {
     }
 
     func testATokenNeedsHTTPSOrThisMachine() throws {
-        for url in ["http://10.0.0.5", "http://registry", "http://r.internal"] {
+        for url in ["http://10.0.0.5", "http://127.300.1.1", "http://registry", "http://r.internal"] {
             XCTAssertThrowsError(try ZedClient(registryURL: url, token: "t"))
             _ = try ZedClient(registryURL: url)
             _ = try ZedClient(registryURL: url, token: "t", allowInsecureTransport: true)

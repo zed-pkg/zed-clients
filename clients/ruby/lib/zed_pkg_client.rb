@@ -101,7 +101,7 @@ module ZedPkg
     def insecure?(base)
       uri = URI.parse(base)
       host = uri.hostname.downcase
-      uri.scheme == "http" && !["localhost", "::1"].include?(host) && !host.match?(/\A127(\.\d{1,3}){3}\z/)
+      uri.scheme == "http" && !["localhost", "::1"].include?(host) && !host.match?(/\A127(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}\z/)
     end
 
     def normalize_base(raw)

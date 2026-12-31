@@ -10,7 +10,7 @@ defmodule ZedPkgClientTest do
   end
 
   test "a token needs HTTPS or this machine" do
-    for url <- ["http://10.0.0.5", "http://registry", "http://r.internal"] do
+    for url <- ["http://10.0.0.5", "http://127.300.1.1", "http://registry", "http://r.internal"] do
       assert_raise ArgumentError, fn -> ZedPkgClient.new(registry_url: url, token: "t") end
       assert %ZedPkgClient{} = ZedPkgClient.new(registry_url: url)
 

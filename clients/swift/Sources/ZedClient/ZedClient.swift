@@ -469,6 +469,10 @@ public final class ZedClient: @unchecked Sendable {
             configuration.timeoutIntervalForResource = Self.timeout
             configuration.httpShouldSetCookies = false
             configuration.httpCookieAcceptPolicy = .never
+            if Self.isLoopbackHost(request.url?.host ?? "") {
+                // A request to this machine stays on it, whatever proxy is set.
+                configuration.connectionProxyDictionary = [:]
+            }
 
             let delegate = BoundedDataDelegate(
                 successLimit: successLimit,
@@ -515,7 +519,7 @@ public final class ZedClient: @unchecked Sendable {
     private static func isLoopbackHost(_ raw: String) -> Bool {
         let host = raw.lowercased()
         return ["localhost", "::1", "[::1]"].contains(host)
-            || host.range(of: #"^127(\.[0-9]{1,3}){3}$"#, options: .regularExpression) != nil
+            || host.range(of: #"^127(\.(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])){3}$"#, options: .regularExpression) != nil
     }
 
     private func downloadURL(_ version: VersionMetadata) throws -> URL {

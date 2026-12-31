@@ -184,7 +184,7 @@ class ZedClient(
 
         private fun isLoopbackHost(host: String): Boolean =
             host.equals("localhost", ignoreCase = true) || host == "[::1]" || host == "::1" ||
-                host.matches(Regex("127(\\.\\d{1,3}){3}"))
+                host.matches(Regex("127(\\.(25[0-5]|2[0-4]\\d|1?\\d?\\d)){3}"))
 
         private fun normalizeBase(raw: String): URI {
             val uri = URI(raw.trim())

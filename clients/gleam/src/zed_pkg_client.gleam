@@ -447,7 +447,8 @@ fn authorize(
 fn is_loopback_host(host: String) -> Bool {
   let host = string.lowercase(host)
   let is_v4 = case string.split(host, ".") |> list.map(int.parse) {
-    [Ok(127), Ok(_), Ok(_), Ok(_)] -> True
+    [Ok(127), Ok(b), Ok(c), Ok(d)] ->
+      list.all([b, c, d], fn(part) { part >= 0 && part <= 255 })
     _ -> False
   }
   is_v4 || host == "localhost" || host == "::1" || host == "[::1]"
