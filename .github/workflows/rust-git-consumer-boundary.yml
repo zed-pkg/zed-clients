@@ -27,8 +27,8 @@ env:
   # DEN-3495 contract graph: peer TypeSpec + authored JSON Schema authority
   # admitted by ORESoftware/typespec-json-schema-validator, then consumed through
   # the exact zed-lib-core pin so Cargo sees one interface crate identity.
-  INTERFACES_SHA: 87f49636b779998f14d311f47e58dd954f48a661
-  LIB_SHA: bafaa069cb6a89716948a7588575ca0e2f7080ab
+  INTERFACES_SHA: f76ec6dc607bb16d517a444538bd848909211a5a
+  LIB_SHA: e2e977cb237bc554e049ae812ae6020ca7fa8485
   CLIENT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
