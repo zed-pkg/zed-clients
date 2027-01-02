@@ -9,7 +9,7 @@ on:
       - .nix/**
       - .zpkg.toml
       - .zpkg.lock
-      - scripts/validate-client-matrix.py
+      - scripts/**
       - clients/**
       - contract-admission/**
       - README.md
@@ -22,7 +22,7 @@ on:
       - .nix/**
       - .zpkg.toml
       - .zpkg.lock
-      - scripts/validate-client-matrix.py
+      - scripts/**
       - clients/**
       - contract-admission/**
       - README.md

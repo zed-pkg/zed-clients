@@ -35,18 +35,11 @@ jobs:
         run: |
           set -euo pipefail
           python3 .opto-sync-tools/scripts/check-adoption-manifest.py .opto-sync.json
-          python3 - <<'PY'
-          import json
-          manifest = json.load(open('.opto-sync.json', encoding='utf-8'))
-          assert manifest['project'] == 'zed-pkg/zed-clients'
-          assert manifest['rollout']['phase'] == 'declared'
-          assert manifest['background'] == {
-              'webServiceWorker': False,
-              'mobileWorker': False,
-              'desktopWorker': True,
-          }
-          assert {'installState', 'lockfileState', 'packageManifests'} <= set(manifest['dataScopes'])
-          notes = manifest['notes'].lower()
-          for excluded in ('registry credentials', 'signing keys', 'package blobs', 'environment secrets'):
-              assert excluded in notes
-          PY
+          jq -e '
+            .project == "zed-pkg/zed-clients"
+            and .rollout.phase == "declared"
+            and .background == {webServiceWorker: false, mobileWorker: false, desktopWorker: true}
+            and (["installState", "lockfileState", "packageManifests"] - .dataScopes == [])
+            and (.notes | ascii_downcase
+              | all(contains("registry credentials", "signing keys", "package blobs", "environment secrets"); .))
+          ' .opto-sync.json

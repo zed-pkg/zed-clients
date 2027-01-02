@@ -56,129 +56,19 @@ jobs:
         working-directory: source
         run: cargo run --quiet --locked --manifest-path ../zed-cli/Cargo.toml -- pack --out "$ZED_PACK_OUT"
 
+      # After packing, so that the installed packages cannot end up in an archive.
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v6.0.0
+        with:
+          node-version: "24.19.0"
+          cache: npm
+          cache-dependency-path: source/scripts/package-lock.json
+
       - name: Verify whole-repository and isolated language artifacts
         working-directory: source
         run: |
-          python3 - <<'PY'
-          import io
-          import os
-          import pathlib
-          import tarfile
-          import tomllib
-
-          root = pathlib.Path.cwd()
-          out = pathlib.Path(os.environ["ZED_PACK_OUT"])
-          with (root / ".zpkg.toml").open("rb") as handle:
-              manifest = tomllib.load(handle)
-          with (root / ".zpkg.lock").open("rb") as handle:
-              lock = tomllib.load(handle)
-          assert lock["version"] == 1, "unsupported .zpkg.lock version"
-
-          package = manifest["package"]
-          targets = manifest.get("targets", {})
-          assert "repository" in targets, "whole-repository target is required"
-          assert targets["repository"]["dir"] == ".", "repository target must package the repo root"
-
-          expected = {}
-          for target, section in targets.items():
-              name = section.get("name", f"{package['name']}-{target}")
-              archive = out / f"{package['org']}-{name}-{package['version']}.tar.gz"
-              expected[target] = archive
-              assert archive.is_file(), f"missing {target} artifact: {archive.name}"
-
-          actual = set(out.glob("*.tar.gz"))
-          assert actual == set(expected.values()), (
-              f"unexpected artifact set: expected {len(expected)}, got {len(actual)}"
-          )
-
-          archive_members = {}
-          for target, archive in expected.items():
-              with tarfile.open(archive, "r:gz") as packed:
-                  names = packed.getnames()
-                  assert names and all(name == "pkg" or name.startswith("pkg/") for name in names)
-                  assert not any(".." in pathlib.PurePosixPath(name).parts for name in names)
-                  member = packed.extractfile("pkg/.zpkg.toml")
-                  assert member is not None, f"{target} has no derived manifest"
-                  derived = tomllib.load(io.BytesIO(member.read()))
-              expected_name = targets[target].get("name", f"{package['name']}-{target}")
-              assert derived["package"]["name"] == expected_name
-              assert not derived.get("targets"), f"{target} artifact is still polyglot"
-              # Every *language* slice must state what it is for, so a
-              # consumer install can refuse e.g. a jvm package in an npm-only
-              # project. The whole-repository target is language-agnostic by
-              # construction and is correctly left ungated.
-              if target != "repository":
-                  declared = derived["package"].get("language")
-                  assert declared, (
-                      f"{target} artifact declares no language; consumers cannot be guarded"
-                  )
-                  assert declared != "universal", (
-                      f"{target} artifact declares language `universal`; it must name its language"
-                  )
-              archive_members[target] = names
-
-          repository_files = archive_members["repository"]
-          native_manifests = {
-              "nodejs": ["package.json"],
-              "python": ["pyproject.toml", "setup.py"],
-              "golang": ["go.mod"],
-              "rust": ["Cargo.toml"],
-              "rust-wasm": ["Cargo.toml"],
-              "java": ["pom.xml", "build.gradle", "build.gradle.kts"],
-              "csharp": ["*.csproj", "*.nuspec"],
-              "ruby": ["*.gemspec"],
-              "php": ["composer.json"],
-              "dart": ["pubspec.yaml"],
-              "flutter": ["pubspec.yaml"],
-              "elixir": ["mix.exs"],
-              "gleam": ["gleam.toml"],
-              "fsharp": ["*.fsproj"],
-              "ocaml": ["*.opam", "dune-project"],
-              "clojure": ["deps.edn", "project.clj"],
-              "scala": ["build.sbt"],
-              "kotlin": ["build.gradle.kts", "pom.xml"],
-              "erlang": ["rebar.config"],
-              "swift": ["Package.swift"],
-              "cpp": ["CMakeLists.txt"],
-              "zig": ["build.zig"],
-              "haskell": ["*.cabal"],
-              "julia": ["Project.toml"],
-              "r": ["DESCRIPTION"],
-              "nim": ["*.nimble"],
-              "crystal": ["shard.yml"],
-              "lua": ["*.rockspec"],
-              "powershell": ["*.psd1"],
-          }
-          for target, section in targets.items():
-              if target == "repository":
-                  continue
-              source = root / section["dir"]
-              patterns = native_manifests.get(target)
-              if patterns:
-                  native_files = sorted({
-                      path
-                      for pattern in patterns
-                      for path in source.glob(pattern)
-                      if path.is_file()
-                  })
-                  assert native_files, (
-                      f"{target} has no native package-manager manifest ({', '.join(patterns)})"
-                  )
-                  assert any(
-                      f"pkg/{path.relative_to(source).as_posix()}" in archive_members[target]
-                      for path in native_files
-                  ), f"{target} artifact omitted its native package-manager manifest"
-              source_dir = section["dir"].strip("./")
-              prefix = f"pkg/{source_dir}/"
-              assert any(name.startswith(prefix) for name in repository_files), (
-                  f"repository artifact does not contain {target} at {section['dir']}"
-              )
-              assert not any(name.startswith(prefix) for name in archive_members[target]), (
-                  f"{target} artifact was not re-rooted"
-              )
-
-          print(f"verified {len(expected)} zed artifacts: repository + {len(expected) - 1} language targets")
-          PY
+          npm ci --ignore-scripts --prefix scripts
+          node scripts/check-zed-artifacts.ts "$ZED_PACK_OUT"
+          rm -rf scripts/node_modules
 
       - name: Exercise publish planning without uploading
         working-directory: source

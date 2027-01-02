@@ -120,41 +120,26 @@ jobs:
             -C "$stage/go" \
             -czf "$root/zed-nix-interop-go.tar.gz" .
 
-          python3 - "$root/provenance.json" <<'PY'
-          import json
-          import os
-          import pathlib
-          import sys
-
-          output = pathlib.Path(sys.argv[1])
-          document = {
-              "schema": "zed.nix-interop-sdk-artifacts/v1",
-              "repository": os.environ["GITHUB_REPOSITORY"],
-              "commit": os.environ["GITHUB_SHA"],
-              "run_id": os.environ["GITHUB_RUN_ID"],
-              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
-              "event": os.environ["GITHUB_EVENT_NAME"],
-              "artifacts": [
-                  {
-                      "name": "zed-nix-interop-typescript.tar.gz",
-                      "language": "typescript",
-                      "contracts": [
-                          "zed.nix-export-plan/v1",
-                          "zed.nix-adapter/v1",
-                      ],
-                  },
-                  {
-                      "name": "zed-nix-interop-go.tar.gz",
-                      "language": "go",
-                      "contracts": ["zed.nix-adapter/v1"],
-                  },
-              ],
-          }
-          output.write_text(
-              json.dumps(document, sort_keys=True, separators=(",", ":")) + "\n",
-              encoding="utf-8",
-          )
-          PY
+          jq -ncS '{
+            schema: "zed.nix-interop-sdk-artifacts/v1",
+            repository: env.GITHUB_REPOSITORY,
+            commit: env.GITHUB_SHA,
+            run_id: env.GITHUB_RUN_ID,
+            run_attempt: env.GITHUB_RUN_ATTEMPT,
+            event: env.GITHUB_EVENT_NAME,
+            artifacts: [
+              {
+                name: "zed-nix-interop-typescript.tar.gz",
+                language: "typescript",
+                contracts: ["zed.nix-export-plan/v1", "zed.nix-adapter/v1"]
+              },
+              {
+                name: "zed-nix-interop-go.tar.gz",
+                language: "go",
+                contracts: ["zed.nix-adapter/v1"]
+              }
+            ]
+          }' > "$root/provenance.json"
 
           (
             cd "$root"
@@ -182,22 +167,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-
-          workflow = Path('.github/workflows/nix-interop-artifacts.yml').read_text()
-          assert 'permissions:\n  contents: read' in workflow
-          assert 'persist-credentials: false' in workflow
-          forbidden = (
-              'contents' + ': write',
-              'packages' + ': write',
-              'id-token' + ': write',
-              'pull_request' + '_target:',
-              'git' + ' push',
-              'npm' + ' publish',
-              'go env GOPROXY=' + 'direct',
-              'secrets' + ': inherit',
-          )
-          for marker in forbidden:
-              assert marker not in workflow, marker
-          PY
+          workflow=.github/workflows/nix-interop-artifacts.yml
+          grep -A1 '^permissions:$' "$workflow" | grep -qx '  contents: read'
+          grep -qF 'persist-credentials: false' "$workflow"
+          # Written in two parts, so that this list does not find itself.
+          for marker in 'contents'': write' 'packages'': write' 'id-token'': write' \
+            'pull_request''_target:' 'git'' push' 'npm'' publish' 'go env GOPROXY=''direct' 'secrets'': inherit'; do
+            if grep -nF -- "$marker" "$workflow"; then
+              echo "forbidden in a read-only workflow: $marker" >&2
+              exit 1
+            fi
+          done

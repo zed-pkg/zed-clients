@@ -2,10 +2,10 @@ name: validation-sdk-consumer
 
 on:
   pull_request:
-    paths: ["validation-consumer/**", "scripts/check-validation-imports.py", ".github/workflows/validation-sdk-consumer.yml"]
+    paths: ["validation-consumer/**", "scripts/check-validation-imports.ts", ".github/workflows/validation-sdk-consumer.yml"]
   push:
     branches: [main]
-    paths: ["validation-consumer/**", "scripts/check-validation-imports.py", ".github/workflows/validation-sdk-consumer.yml"]
+    paths: ["validation-consumer/**", "scripts/check-validation-imports.ts", ".github/workflows/validation-sdk-consumer.yml"]
 
 permissions:
   contents: read
@@ -29,7 +29,13 @@ jobs:
           fetch-depth: 1
       - name: Verify immutable zed-lib-core pin
         run: test "$(git -C .deps/lib-core rev-parse HEAD)" = "$ZED_LIB_CORE_REF"
-      - run: python3 scripts/check-validation-imports.py
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v6.0.0
+        with:
+          node-version: "24.19.0"
+          cache: npm
+          cache-dependency-path: scripts/package-lock.json
+      - run: npm ci --ignore-scripts --prefix scripts
+      - run: node scripts/check-validation-imports.ts
       - run: npm install --prefix .deps/lib-core/validation/typescript
       - run: npm run build --prefix .deps/lib-core/validation/typescript
       - run: npm install --prefix validation-consumer/typescript
