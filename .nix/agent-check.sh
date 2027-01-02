@@ -100,7 +100,10 @@ run_stage() {
       nix flake check --no-update-lock-file --show-trace
       ;;
     contract)
-      python3 scripts/validate-client-matrix.py
+      npm ci --ignore-scripts --prefix scripts
+      npm run check --prefix scripts
+      npm test --prefix scripts
+      node scripts/validate-client-matrix.ts
       python3 scripts/harden_client_contract.py \
         --schema schemas/client-api.schema.json \
         --check

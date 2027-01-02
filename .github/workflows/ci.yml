@@ -26,13 +26,15 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v6.0.0
         with:
-          python-version: "3.12"
+          node-version: "24.19.0"
+          cache: npm
+          cache-dependency-path: scripts/package-lock.json
       - name: Reject path dependencies escaping staged Rust targets
         run: |
-          python3 scripts/check-published-target-boundaries.py
-          python3 -m unittest -v tests.test_published_target_boundaries
+          npm ci --ignore-scripts --prefix scripts
+          node scripts/check-published-target-boundaries.ts
 
   contract:
     runs-on: ubuntu-latest
@@ -41,14 +43,20 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v6.0.0
         with:
-          python-version: "3.12"
+          node-version: "24.19.0"
+          cache: npm
+          cache-dependency-path: scripts/package-lock.json
+      - name: Type-check and test the checks
+        run: |
+          npm ci --ignore-scripts --prefix scripts
+          npm run check --prefix scripts
+          npm test --prefix scripts
       - name: Validate the Zed language and runtime matrix
         run: |
-          python3 -m unittest -v tests.test_validate_client_matrix
-          python3 scripts/validate-client-matrix.py
-          python3 scripts/check-client-capability-drift.py
+          node scripts/validate-client-matrix.ts
+          node scripts/check-client-capability-drift.ts
 
   rust:
     runs-on: ubuntu-latest

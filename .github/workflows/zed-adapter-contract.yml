@@ -34,16 +34,21 @@ jobs:
           path: zed-interfaces
           persist-credentials: false
 
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v5
-        with:
-          python-version: "3.12"
-
       - uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
-
-      - name: Validate adapter declarations
-        working-directory: source
-        run: python scripts/validate_zed_adapters.py
 
       - name: Pack every target against the current contract
         working-directory: source
         run: cargo run --quiet --locked --manifest-path ../zed-cli/Cargo.toml --bin zed -- pack --out "$RUNNER_TEMP/zed-pack"
+
+      # After packing, so that the installed packages cannot end up in an archive.
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v6.0.0
+        with:
+          node-version: "24.19.0"
+          cache: npm
+          cache-dependency-path: source/scripts/package-lock.json
+
+      - name: Validate adapter declarations
+        working-directory: source
+        run: |
+          npm ci --ignore-scripts --prefix scripts
+          node scripts/validate-zed-adapters.ts

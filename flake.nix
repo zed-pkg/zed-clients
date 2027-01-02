@@ -120,7 +120,10 @@
                 shfmt
               ]
             else if stage == "contract" then
-              [ runtime.python ]
+              [
+                runtime.node
+                runtime.python
+              ]
             else if stage == "c" || stage == "cpp" then
               with pkgs;
               [
